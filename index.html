@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout Ai Mastermind</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Tata letak: satu kolom sempit, tiga langkah berurutan (Pesanan, Bayar, Kirim bukti). */
+  :root {
+    --bg: #F1F4F6;
+    --surface: #FFFFFF;
+    --ink: #0E1A2B;
+    --muted: #556275;
+    --line: #D9E0E7;
+    --brand: #0B6E7A;
+    --brand-ink: #FFFFFF;
+    --brand-soft: #E3F1F3;
+    --wa: #15803D;
+    --wa-ink: #FFFFFF;
+    --danger: #B42318;
+    --danger-soft: #FDECEA;
+    --font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0A111D; --surface: #121B2C; --ink: #E7EEF7; --muted: #93A1B5; --line: #25334A;
+      --brand: #46B8C6; --brand-ink: #04222A; --brand-soft: #12303A;
+      --wa: #2BC15F; --wa-ink: #04230F; --danger: #FF8A80; --danger-soft: #3A1714;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 400 15px/1.5 var(--font);
+    padding-block: 20px 40px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 460px; margin: 0 auto; display: grid; gap: 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { font-weight: 800; letter-spacing: -0.01em; font-size: 16px; }
+  .secure { font-size: 12px; color: var(--muted); }
+
+  ol.steps-bar { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  ol.steps-bar li { font-size: 12px; font-weight: 600; color: var(--muted); border-top: 3px solid var(--line); padding-top: 6px; }
+  ol.steps-bar li[aria-current="step"] { color: var(--brand); border-top-color: var(--brand); }
+  ol.steps-bar li.done { color: var(--ink); border-top-color: var(--brand); }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 18px; }
+  h1 { font-size: 22px; line-height: 1.2; margin: 0; letter-spacing: -0.02em; text-wrap: balance; }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+  fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+  legend, label.lbl { font-size: 13px; font-weight: 600; padding: 0; margin-bottom: 2px; }
+  .prod { display: flex; align-items: center; gap: 12px; border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+  .prod:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+  .prod:has(input:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .prod input { accent-color: var(--brand); width: 18px; height: 18px; margin: 0; flex: none; }
+  .prod .pn { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .prod .pp { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .field { display: grid; gap: 6px; }
+  input[type=text], input[type=tel] {
+    width: 100%; font: inherit; color: var(--ink); background: var(--surface);
+    border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px; min-height: 48px;
+  }
+  input[type=text]:focus-visible, input[type=tel]:focus-visible { outline: 3px solid var(--brand); outline-offset: 1px; border-color: var(--brand); }
+  .help { font-size: 12px; color: var(--muted); }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+    min-height: 52px; border: 0; border-radius: 12px; padding: 0 18px; cursor: pointer;
+    font: 700 16px var(--font); text-decoration: none;
+    background: var(--brand); color: var(--brand-ink);
+  }
+  .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .btn[disabled] { opacity: .6; cursor: progress; }
+  .btn.wa { background: var(--wa); color: var(--wa-ink); }
+  .link { background: none; border: 0; padding: 8px; font: 600 13px var(--font); color: var(--muted); text-decoration: underline; cursor: pointer; justify-self: center; }
+  .copy {
+    flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; cursor: pointer;
+    border: 1.5px solid var(--brand); background: transparent; color: var(--brand); font: 700 13px var(--font);
+  }
+  .copy:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+  .err { background: var(--danger-soft); color: var(--danger); border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 600; }
+  .demo { background: var(--brand-soft); color: var(--brand); border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 600; }
+
+  .total { display: grid; gap: 8px; }
+  .eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .amount { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  dl.break { margin: 0; display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  dl.break div { display: flex; justify-content: space-between; gap: 12px; }
+  dl.break dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .bank { border: 1.5px dashed var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 8px; }
+  .acc { font-size: 24px; font-weight: 800; letter-spacing: .02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; user-select: all; }
+  .holder { font-size: 13px; color: var(--muted); }
+  ol.todo { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
+  .oid { font-size: 12px; color: var(--muted); text-align: center; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; user-select: all; }
+  [hidden] { display: none !important; }
+  .skeleton { color: var(--muted); font-size: 14px; }
+  @media (max-width: 380px) { .amount { font-size: 28px; } .acc { font-size: 21px; } }
+  @media (prefers-reduced-motion: no-preference) { .card { animation: rise .25s ease-out; } }
+  @keyframes rise { from { opacity: .0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body data-slug="<?= initialSlug ?>">
+<div class="wrap">
+  <header>
+    <span class="brand" id="brand">Ai Mastermind</span>
+    <span class="secure">Pembayaran transfer bank</span>
+  </header>
+
+  <ol class="steps-bar" id="stepbar" aria-label="Langkah checkout">
+    <li data-s="1" aria-current="step">1. Pesanan</li>
+    <li data-s="2">2. Bayar</li>
+    <li data-s="3">3. Kirim bukti</li>
+  </ol>
+
+  <div class="demo" id="demo" hidden>Mode pratinjau: data contoh, tidak tersimpan ke spreadsheet.</div>
+
+  <!-- LANGKAH 1 -->
+  <section class="card" id="screenForm" aria-labelledby="t1">
+    <div>
+      <h1 id="t1">Lengkapi pesananmu</h1>
+      <p class="sub">Hanya dua isian. Tidak perlu membuat akun.</p>
+    </div>
+    <form id="form" novalidate autocomplete="on">
+      <div style="display:grid;gap:18px">
+        <fieldset id="prodBox">
+          <legend>Pilih produk</legend>
+          <div id="products" style="display:grid;gap:8px"><span class="skeleton">Memuat produk...</span></div>
+        </fieldset>
+        <div class="field">
+          <label class="lbl" for="nama">Nama lengkap</label>
+          <input type="text" id="nama" name="nama" autocomplete="name" maxlength="60" placeholder="Contoh: Siti Aminah">
+        </div>
+        <div class="field">
+          <label class="lbl" for="wa">Nomor WhatsApp</label>
+          <input type="tel" id="wa" name="wa" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="0812 3456 7890">
+          <span class="help">Konfirmasi dan akses produk dikirim ke nomor ini.</span>
+        </div>
+        <div class="hp" aria-hidden="true">
+          <label for="website">Jangan diisi</label>
+          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="err" id="err" role="alert" hidden></div>
+        <button class="btn" id="submit" type="submit" disabled>Lanjut ke pembayaran</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- LANGKAH 2 dan 3 -->
+  <section class="card" id="screenPay" aria-labelledby="t2" hidden>
+    <div class="total">
+      <h1 id="t2" style="font-size:16px">Transfer sesuai total ini</h1>
+      <div class="row">
+        <div class="amount" id="amount"></div>
+        <button class="copy" type="button" id="copyAmt">Salin</button>
+      </div>
+      <dl class="break">
+        <div><dt id="prodName">Produk</dt><dd id="prodPrice"></dd></div>
+        <div><dt>Kode unik</dt><dd id="uniq"></dd></div>
+      </dl>
+      <span class="help">Nominal harus persis sama, termasuk kode unik, agar pembayaranmu cepat kami cocokkan.</span>
+    </div>
+
+    <div class="bank">
+      <p class="eyebrow" id="bankName"></p>
+      <div class="row">
+        <div class="acc" id="acc"></div>
+        <button class="copy" type="button" id="copyAcc">Salin</button>
+      </div>
+      <span class="holder" id="holder"></span>
+    </div>
+
+    <ol class="todo">
+      <li>Salin nomor rekening, lalu transfer sesuai total.</li>
+      <li>Screenshot bukti transfer.</li>
+      <li>Kirim buktinya ke WhatsApp kami lewat tombol di bawah.</li>
+    </ol>
+
+    <a class="btn wa" id="waBtn" target="_blank" rel="noopener noreferrer">Kirim bukti bayar via WhatsApp</a>
+    <p class="oid">ID pesanan: <code id="oid"></code></p>
+    <button class="link" type="button" id="newOrder">Buat pesanan baru</button>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var hasGas = typeof google !== 'undefined' && google.script && google.script.run;
+  var cfg = null, busy = false, KEY = 'aim_order_v1', MAX_AGE = 24 * 3600 * 1000;
+
+  // ---------- jembatan ke server (dengan data contoh bila dibuka lokal) ----------
+  function call(fn, arg) {
+    return new Promise(function (resolve, reject) {
+      if (!hasGas) { setTimeout(function () { resolve(mock(fn, arg)); }, 350); return; }
+      var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      if (arg === undefined) r[fn](); else r[fn](arg);
+    });
+  }
+  function mock(fn, arg) {
+    if (fn === 'getConfig') {
+      return { ok: true, brand: 'Ai Mastermind', waAdmin: '6281200000000', bankName: 'BANK CONTOH',
+        bankAccount: '1234567890', bankHolder: 'a.n. Nama Pemilik Rekening',
+        products: [{ slug: 'ebook-ai-umkm', nama: 'Ebook AI untuk UMKM', harga: 99000 },
+                   { slug: 'kelas-konten-ai', nama: 'Kelas Konten AI', harga: 249000 }] };
+    }
+    var p = cfg.products.filter(function (x) { return x.slug === arg.slug; })[0];
+    var kode = 11 + Math.floor(Math.random() * 989);
+    return { ok: true, order: { orderId: 'AIM-DEMO-' + String(kode), produk: p.nama, nama: arg.nama, harga: p.harga, kode: kode, total: p.harga + kode } };
+  }
+
+  // ---------- util ----------
+  function rp(n) { return 'Rp ' + Number(n).toLocaleString('id-ID'); }
+  function setStep(n) {
+    Array.prototype.forEach.call($('stepbar').children, function (li) {
+      var s = Number(li.getAttribute('data-s'));
+      li.classList.toggle('done', s < n);
+      if (s === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
+  }
+  function showErr(msg) { var e = $('err'); e.textContent = msg; e.hidden = false; }
+  function clearErr() { $('err').hidden = true; $('err').textContent = ''; }
+  function setBusy(b) { busy = b; $('submit').disabled = b; $('submit').textContent = b ? 'Membuat pesanan...' : 'Lanjut ke pembayaran'; }
+
+  function copyText(text, btn) {
+    var label = btn.getAttribute('data-label') || btn.textContent;
+    btn.setAttribute('data-label', label);
+    function done(ok) {
+      btn.textContent = ok ? 'Tersalin' : 'Salin manual';
+      setTimeout(function () { btn.textContent = label; }, 1800);
+    }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta); done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+    } else { fallback(); }
+  }
+
+  // ---------- langkah 1 ----------
+  function renderProducts(list, pre) {
+    var box = $('products'); box.textContent = '';
+    if (!list.length) { box.textContent = 'Belum ada produk yang dijual.'; return; }
+    list.forEach(function (p) {
+      var lab = document.createElement('label'); lab.className = 'prod';
+      var inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'slug'; inp.value = p.slug;
+      if (p.slug === pre || list.length === 1) inp.checked = true;
+      var n = document.createElement('span'); n.className = 'pn'; n.textContent = p.nama;
+      var pr = document.createElement('span'); pr.className = 'pp'; pr.textContent = rp(p.harga);
+      lab.appendChild(inp); lab.appendChild(n); lab.appendChild(pr); box.appendChild(lab);
+    });
+    $('submit').disabled = false;
+  }
+
+  function validWa(v) {
+    var d = String(v).replace(/\D/g, '');
+    if (d.indexOf('0') === 0) d = '62' + d.slice(1); else if (d.indexOf('8') === 0) d = '62' + d;
+    return /^628\d{8,12}$/.test(d);
+  }
+
+  $('form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (busy || !cfg) return;
+    clearErr();
+    var sel = document.querySelector('input[name="slug"]:checked');
+    var nama = $('nama').value.trim().replace(/\s+/g, ' ');
+    var wa = $('wa').value.trim();
+    if (!sel) { showErr('Pilih produk dulu.'); return; }
+    if (nama.length < 2 || !/^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ\s.'-]{1,59}$/.test(nama)) { showErr('Isi nama dengan huruf saja, minimal 2 karakter.'); $('nama').focus(); return; }
+    if (!validWa(wa)) { showErr('Nomor WhatsApp belum benar. Contoh: 081234567890.'); $('wa').focus(); return; }
+    setBusy(true);
+    call('createOrder', { slug: sel.value, nama: nama, wa: wa, website: $('website').value })
+      .then(function (res) {
+        if (!res || !res.ok) { showErr((res && res.error) || 'Gagal membuat pesanan. Coba lagi.'); return; }
+        try { localStorage.setItem(KEY, JSON.stringify({ order: res.order, ts: Date.now() })); } catch (e) {}
+        showPay(res.order);
+      })
+      .catch(function () { showErr('Koneksi bermasalah. Periksa internet lalu coba lagi.'); })
+      .then(function () { setBusy(false); });
+  });
+
+  // ---------- langkah 2 dan 3 ----------
+  function showPay(o) {
+    $('screenForm').hidden = true; $('screenPay').hidden = false; setStep(2);
+    $('amount').textContent = rp(o.total);
+    $('prodName').textContent = o.produk;
+    $('prodPrice').textContent = rp(o.harga);
+    $('uniq').textContent = rp(o.kode);
+    $('bankName').textContent = cfg.bankName;
+    $('acc').textContent = cfg.bankAccount;
+    $('holder').textContent = cfg.bankHolder;
+    $('oid').textContent = o.orderId;
+    var msg = 'Halo ' + cfg.brand + ', saya mau konfirmasi pembayaran.\n' +
+      'ID Pesanan: ' + o.orderId + '\nProduk: ' + o.produk + '\nNama: ' + o.nama +
+      '\nTotal: ' + rp(o.total) + '\n\nBukti transfer saya lampirkan di chat ini.';
+    $('waBtn').href = 'https://wa.me/' + encodeURIComponent(cfg.waAdmin) + '?text=' + encodeURIComponent(msg);
+    $('copyAmt').onclick = function () { copyText(String(o.total), this); };
+    $('copyAcc').onclick = function () { copyText(String(cfg.bankAccount).replace(/\D/g, ''), this); };
+    $('waBtn').onclick = function () { setStep(3); };
+    window.scrollTo(0, 0);
+  }
+
+  $('newOrder').addEventListener('click', function () {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    $('screenPay').hidden = true; $('screenForm').hidden = false; setStep(1); clearErr();
+  });
+
+  function restore() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (s && s.order && Date.now() - s.ts < MAX_AGE && typeof s.order.total === 'number' &&
+          typeof s.order.orderId === 'string' && typeof s.order.produk === 'string') { showPay(s.order); }
+    } catch (e) {}
+  }
+
+  // ---------- mulai ----------
+  var slug = document.body.getAttribute('data-slug') || '';
+  if (!/^[a-z0-9-]{1,40}$/.test(slug)) slug = '';
+  if (!hasGas) $('demo').hidden = false;
+  call('getConfig').then(function (c) {
+    if (!c || !c.ok) { $('products').textContent = ''; showErr((c && c.error) || 'Halaman belum siap.'); return; }
+    cfg = c; $('brand').textContent = c.brand; document.title = 'Checkout ' + c.brand;
+    renderProducts(c.products, slug); restore();
+  }).catch(function () { $('products').textContent = ''; showErr('Gagal memuat halaman. Muat ulang.'); });
+})();
+</script>
+</body>
+</html>
